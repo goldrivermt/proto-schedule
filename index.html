@@ -1287,6 +1287,34 @@
       .day-top-cell .day-header { margin: -3px -1px 0 !important; padding: 3px 4px !important; }
       .slot-cnt { font-size: 0.62rem !important; }
     }
+    /* 이번달 초안: 내가 바꾼 칸 표시 */
+    .draft-info-bar { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; font-size: 0.82rem; line-height: 1.6; }
+    .draft-tag { flex-shrink: 0; margin-left: 3px; padding: 0 4px; border-radius: 3px; color: #fff; font-size: 0.6rem; font-weight: 800; line-height: 14px; white-space: nowrap; }
+    .draft-tag-del { background: #dc2626; }
+    .draft-tag-add { background: #16a34a; }
+    .draft-tag-chg { background: #d97706; }
+    .shift-entry.draft-del .entry-text { text-decoration: line-through; text-decoration-color: #dc2626; }
+    .shift-entry.draft-del { outline: 1.5px dashed #dc2626; outline-offset: -1px; }
+    .shift-entry.draft-add { outline: 1.5px dashed #16a34a; outline-offset: -1px; }
+    .shift-entry.draft-chg { outline: 1.5px dashed #d97706; outline-offset: -1px; }
+
+    /* 해당일자 특이사항 */
+    .day-left { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+    .daynote-btn {
+      font-family: inherit; font-size: 0.68rem; font-weight: 800; line-height: 1.4;
+      color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px;
+      padding: 1px 6px; cursor: pointer; white-space: nowrap;
+    }
+    .daynote-btn:hover { background: #fde68a; }
+    .dn-row { display: flex; align-items: flex-start; gap: 8px; }
+    .dn-name { flex: 0 0 74px; font-weight: 700; font-size: 0.88rem; padding-top: 8px; }
+    .dn-text { flex: 1; min-width: 0; resize: vertical; min-height: 56px; font-family: inherit; line-height: 1.5; }
+    .dn-text[readonly] { background: #f1f5f9; color: #475569; }
+    .dn-row.sel .dn-text { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15); }
+    @media (max-width: 700px) {
+      .daynote-btn { font-size: 0.6rem; padding: 0 4px; }
+      .dn-name { flex-basis: 58px; font-size: 0.8rem; }
+    }
   </style>
 </head>
 <body>
@@ -1349,7 +1377,7 @@
         </select>
         <button id="stampToggleBtn" class="btn btn-sm stamp-toggle-btn" onclick="toggleStampBar()" style="margin-left:6px;" title="눌러서 근무 변경 도구 열기/닫기">⚡ 근무 변경 :</button>
         <button id="auditBtn" class="btn btn-sm" onclick="openAuditModal()" style="display:none;">📝 변경이력</button>
-        <button id="draftBtn" class="btn btn-sm" onclick="toggleDraftView()" style="display:none;" title="이번 달에 처음 입력된 근무를 보여줍니다">📝 이번달 초안</button>
+        <button id="draftBtn" class="btn btn-sm" onclick="toggleDraftView()" style="display:none;" title="이번 달 최초 근무표를 보여줍니다. 내가 바꾼 칸은 삭제·입력·변경으로 표시됩니다. 다시 누르면 현재 근무표로 돌아갑니다.">📝 이번달 초안</button>
         <select id="draftActionSelect" class="select-input" style="display:none;" onchange="onDraftAction(this)">
           <option value="">원복 / 유지 / 삭제 선택</option>
           <option value="restore">원복 (초안으로 되돌리기)</option>
@@ -1374,6 +1402,7 @@
   <main class="workspace">
     <!-- VIEW 1: Full-Width Monthly Calendar -->
     <section id="calendarViewSection" class="view-section active">
+      <div id="draftInfoBar" class="draft-info-bar" style="display:none;"></div>
       <div class="calendar-card">
         <div class="calendar-weekdays">
           <div class="weekday-header shift-col-header">근무</div>
@@ -1594,7 +1623,7 @@
             재직 팀원별 근무 선택 (휴직자는 자동 숨김)
           </div>
           <div style="display:flex; gap:6px;">
-            <button class="btn btn-sm" onclick="fillUnassignedInModal('S05')">미배정 인원 모두 '(스케줄) 휴무'로 채우기</button>
+            <button class="btn btn-sm" onclick="openDayNoteModal(activeModalDateStr, true)">📝 해당일자 특이사항</button>
             <button class="btn btn-sm btn-danger" onclick="clearDayInModal()">해당 일자 전체 비우기</button>
           </div>
         </div>
@@ -1603,6 +1632,25 @@
       <div class="modal-footer">
         <button class="btn" onclick="closeModal('dayModal')">취소</button>
         <button class="btn btn-primary" onclick="saveDayModal()">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1-2. 해당일자 특이사항 팝업 -->
+  <div id="dayNoteModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <div id="dayNoteTitle" class="modal-title">특이사항</div>
+        <button class="modal-close" onclick="closeModal('dayNoteModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="padding-top:12px; gap:10px;">
+        <div id="dayNoteList" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div id="dayNoteHint" style="font-size:0.75rem; color:var(--text-secondary); line-height:1.6;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" onclick="deleteDayNote()">삭제</button>
+        <button class="btn" onclick="closeModal('dayNoteModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveDayNotes()">저장</button>
       </div>
     </div>
   </div>
@@ -1722,7 +1770,7 @@
   <div id="shiftConfigModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:780px;">
       <div class="modal-header">
-        <div class="modal-title">⚙️ 근무유형/설정 — 근무 유형·시간·클라우드 (18종)</div>
+        <div class="modal-title">⚙️ 근무유형/설정 — 근무 유형·시간·클라우드 (사용 16종 + 미사용 2종)</div>
         <button class="modal-close" onclick="closeModal('shiftConfigModal')">&times;</button>
       </div>
       <div class="modal-body">
@@ -1993,9 +2041,10 @@
       },
       {
         id: 'S03',
-        order: 18,
+        order: 17,
         frequent: false,
         hidden: true,
+        unused: true,
         officialName: '06:30 ~ 23:00',
         displayTime: '06:30~23:00',
         workHours: 15,              // 실근무 15시간 + 초과 4시간 반영
@@ -2016,8 +2065,9 @@
       },
       {
         id: 'S05',
-        order: 5,
-        frequent: true,
+        order: 18,
+        frequent: false,
+        unused: true,
         officialName: '휴무',
         displayTime: '휴무',
         workHours: 0,
@@ -2027,7 +2077,7 @@
       },
       {
         id: 'S06',
-        order: 6,
+        order: 5,
         frequent: true,
         officialName: '09:00 ~ 18:00',
         displayTime: '09:00~18:00',
@@ -2038,7 +2088,7 @@
       },
       {
         id: 'S07',
-        order: 7,
+        order: 6,
         frequent: true,
         officialName: '06:00 ~ 15:00',
         displayTime: '06:00~15:00',
@@ -2049,7 +2099,7 @@
       },
       {
         id: 'S08',
-        order: 8,
+        order: 7,
         frequent: true,
         officialName: '08:00 ~ 17:00',
         displayTime: '08:00~17:00',
@@ -2060,7 +2110,7 @@
       },
       {
         id: 'S09',
-        order: 9,
+        order: 8,
         frequent: true,
         officialName: '08:30 ~ 17:30',
         displayTime: '08:30~17:30',
@@ -2071,7 +2121,7 @@
       },
       {
         id: 'S10',
-        order: 10,
+        order: 9,
         frequent: true,
         officialName: '09:30 ~ 18:30',
         displayTime: '09:30~18:30',
@@ -2082,7 +2132,7 @@
       },
       {
         id: 'S11',
-        order: 11,
+        order: 10,
         frequent: true,
         officialName: '10:00 ~ 19:00',
         displayTime: '10:00~19:00',
@@ -2109,7 +2159,7 @@
       // 기타 근무 유형 (12 ~ 19)
       {
         id: 'S12',
-        order: 12,
+        order: 11,
         frequent: false,
         officialName: '14:00 ~ 23:00',
         displayTime: '14:00~23:00',
@@ -2120,7 +2170,7 @@
       },
       {
         id: 'S13',
-        order: 13,
+        order: 12,
         frequent: false,
         officialName: '15:00 ~ 00:00',
         displayTime: '15:00~00:00',
@@ -2131,7 +2181,7 @@
       },
       {
         id: 'S17',
-        order: 14,
+        order: 13,
         frequent: true,
         officialName: '대휴',
         displayTime: '대휴',
@@ -2142,7 +2192,7 @@
       },
       {
         id: 'S18',
-        order: 15,
+        order: 14,
         frequent: true,
         officialName: '연차',
         displayTime: '연차',
@@ -2153,7 +2203,7 @@
       },
       {
         id: 'S19',
-        order: 16,
+        order: 15,
         frequent: true,
         officialName: '특별휴가',
         displayTime: '특별휴가',
@@ -2164,7 +2214,7 @@
       },
       {
         id: 'S20',
-        order: 17,
+        order: 16,
         frequent: true,
         officialName: '출장',
         displayTime: '출장',
@@ -2225,6 +2275,7 @@
       holidays: JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS)), // [{ date:'YYYYMMDD', name, flag }]
       schedules: {}, // { 'YYYY-MM-DD': { memberId: shiftId } }
       auditLogs: [], // [{ time, user, action }]
+      dayNotes: {},  // { 'YYYY-MM-DD': { 글번호: { author, text, ts } } } 해당일자 특이사항
       updatedAt: Date.now()
     };
 
@@ -2316,6 +2367,13 @@
         const ORD5 = { S01: 1, S02: 2, S04: 3, S21: 4, S05: 5, S06: 6, S07: 7, S08: 8, S09: 9, S10: 10, S11: 11, S12: 12, S13: 13, S17: 14, S18: 15, S19: 16, S20: 17, S03: 18 };
         appData.shifts.forEach(sh => { if (ORD5[sh.id]) sh.order = ORD5[sh.id]; });
         appData.shiftLayoutV = 5;
+      }
+      // 근무유형 정리(1회): 휴무(S05)·06:30~23:00(S03)은 '미사용'으로 맨 아래에 두고, 나머지는 1~16번으로 다시 매김
+      if ((appData.shiftLayoutV || 0) < 6) {
+        const ORD6 = { S01: 1, S02: 2, S04: 3, S21: 4, S06: 5, S07: 6, S08: 7, S09: 8, S10: 9, S11: 10, S12: 11, S13: 12, S17: 13, S18: 14, S19: 15, S20: 16, S03: 17, S05: 18 };
+        appData.shifts.forEach(sh => { if (ORD6[sh.id]) sh.order = ORD6[sh.id]; });
+        ['S03', 'S05'].forEach(id => { const sh = appData.shifts.find(x => x.id === id); if (sh) { sh.unused = true; sh.frequent = false; } });
+        appData.shiftLayoutV = 6;
       }
       // 연장근무 유형은 항상 있어야 함 (없으면 추가)
       if (!appData.shifts.find(x => x.id === 'S21')) {
@@ -3063,12 +3121,59 @@
     /**************************************************************
      * 5. 전체 렌더링 함수
      **************************************************************/
+    // ===== 초안 화면: 로그인한 본인이 바꾼 칸만 표시 (삭제 / 입력 / 변경) =====
+    let draftMarks = {};      // { 날짜: { 팀원id: { label, cls, title } } }
+    let draftInject = null;   // 초안에는 없지만 내가 새로 입력한 근무 (달력에만 보여줌)
+    let draftCounts = { del: 0, add: 0, chg: 0 };
+    function computeDraftMarks(k, dr) {
+      const marks = {}, inj = { schedules: {}, leaveUse: {} }, cnt = { del: 0, add: 0, chg: 0 };
+      const me = currentUser.isLoggedIn && currentUser.userId ? appData.members.find(m => m.name === currentUser.userId) : null;
+      if (me) {
+        const dates = new Set([...Object.keys(dr.schedules || {}), ...Object.keys(appData.schedules || {})]);
+        dates.forEach(d => {
+          if (!d.startsWith(k + '-')) return;
+          const ds = (dr.schedules && dr.schedules[d] && dr.schedules[d][me.id]) || '';
+          const cs = (appData.schedules[d] && appData.schedules[d][me.id]) || '';
+          const dl = (dr.leaveUse && dr.leaveUse[d] && dr.leaveUse[d][me.id]) || null;
+          const cl = (appData.leaveUse && appData.leaveUse[d] && appData.leaveUse[d][me.id]) || null;
+          if (ds === cs && JSON.stringify(dl) === JSON.stringify(cl)) return;
+          let m = null;
+          if (!ds && cs) {
+            m = { label: '입력', cls: 'add', title: `내가 입력함: ${describeAssign(cs, cl)}` };
+            if (!inj.schedules[d]) inj.schedules[d] = {};
+            inj.schedules[d][me.id] = cs;
+            if (cl) { if (!inj.leaveUse[d]) inj.leaveUse[d] = {}; inj.leaveUse[d][me.id] = cl; }
+            cnt.add++;
+          } else if (ds && !cs) {
+            m = { label: '삭제', cls: 'del', title: `내가 삭제함 (초안: ${describeAssign(ds, dl)})` };
+            cnt.del++;
+          } else if (ds && cs) {
+            m = { label: '변경', cls: 'chg', title: `내가 변경함: ${describeAssign(ds, dl)} → ${describeAssign(cs, cl)}` };
+            cnt.chg++;
+          }
+          if (m) { if (!marks[d]) marks[d] = {}; marks[d][me.id] = m; }
+        });
+      }
+      return { marks, inj, cnt };
+    }
+    function renderCalendarForView() {
+      if (!draftView || !draftInject) return renderCalendar();
+      const rs = appData.schedules, rl = appData.leaveUse;
+      const s3 = Object.assign({}, rs), l3 = Object.assign({}, rl || {});
+      Object.keys(draftInject.schedules).forEach(d => { s3[d] = Object.assign({}, s3[d] || {}, draftInject.schedules[d]); });
+      Object.keys(draftInject.leaveUse).forEach(d => { l3[d] = Object.assign({}, l3[d] || {}, draftInject.leaveUse[d]); });
+      appData.schedules = s3; appData.leaveUse = l3;
+      try { renderCalendar(); } finally { appData.schedules = rs; appData.leaveUse = rl; }
+    }
+
     function renderAll() {
-      if (!draftView) return renderAllCore();
+      if (!draftView) { draftMarks = {}; draftInject = null; return renderAllCore(); }
       const k = monthDraftKey(currentYear, currentMonth);
       const dr = appData.monthDrafts && appData.monthDrafts[k];
       if (!dr) { draftView = false; return renderAllCore(); }
       // 초안 보기: 이번 달 데이터만 초안으로 바꿔서 화면을 그린 뒤 바로 원래대로 되돌림
+      const cm = computeDraftMarks(k, dr);
+      draftMarks = cm.marks; draftInject = cm.inj; draftCounts = cm.cnt;
       const realS = appData.schedules, realL = appData.leaveUse;
       const s2 = Object.assign({}, realS), l2 = Object.assign({}, realL || {});
       Object.keys(s2).filter(d => d.startsWith(k + '-')).forEach(d => delete s2[d]);
@@ -3100,7 +3205,8 @@
     }
 
     function toggleDraftView() {
-      if (!isSuperEditor()) { alert('이번달 초안은 김일태·김강산(관리자)만 사용할 수 있습니다.'); return; }
+      if (!requireEditorAuth()) return;
+      if (draftView) { draftView = false; renderAll(); return; }   // 한 번 더 누르면 현재 근무표로 돌아감
       const k = monthDraftKey(currentYear, currentMonth);
       if (!appData.monthDrafts || !appData.monthDrafts[k]) {
         alert('이번 달에는 아직 저장된 초안이 없습니다. (근무가 처음 입력되면 그 내용이 초안으로 저장됩니다.)');
@@ -3178,6 +3284,134 @@
       saveAppData(`${currentYear}년 ${currentMonth}월 특이사항 입력 (${mem ? mem.name : memberId})`);
     }
 
+    /**************************************************************
+     * 해당일자 특이사항 (날짜별 · 작성한 순서대로 위에서부터 표시)
+     * - appData.dayNotes[날짜][글번호] = { author(작성자 이름), text, ts(작성 시각) }
+     * - 본인이 쓴 글만 수정·삭제 가능, 김일태·김강산(관리자)은 모두 가능
+     **************************************************************/
+    let dayNoteDate = null, dayNoteSelectedId = null;
+
+    function dayNoteList(dateStr) {
+      const box = (appData.dayNotes && appData.dayNotes[dateStr]) || {};
+      return Object.keys(box).map(id => Object.assign({ id }, box[id]))
+        .filter(n => n && String(n.text || '').trim())
+        .sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0) || (a.id < b.id ? -1 : 1));
+    }
+    function isDayNoteAdmin() {
+      return !!(currentUser.isLoggedIn && currentUser.userId && (isSuperEditor() || currentUser.userId === '김일태' || currentUser.userId === '김강산'));
+    }
+    function canEditDayNote(note) {
+      if (!currentUser.isLoggedIn || !currentUser.userId) return false;
+      return isDayNoteAdmin() || note.author === currentUser.userId;
+    }
+    function newDayNoteId() { return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+    function openDayNoteModal(dateStr, forEdit) {
+      if (!dateStr) return;
+      if (forEdit && !requireEditorAuth()) return;
+      dayNoteDate = dateStr;
+      const mine = currentUser.isLoggedIn ? dayNoteList(dateStr).find(n => n.author === currentUser.userId) : null;
+      dayNoteSelectedId = mine ? mine.id : null;
+      renderDayNoteRows();
+      openModal('dayNoteModal');
+    }
+
+    function dayNoteSelect(id) {
+      dayNoteSelectedId = id;
+      document.querySelectorAll('#dayNoteList .dn-row').forEach(r => r.classList.toggle('sel', r.dataset.id === id));
+    }
+
+    function collectDayNoteDrafts() {
+      const drafts = {};
+      document.querySelectorAll('#dayNoteList .dn-row').forEach(r => {
+        const ta = r.querySelector('textarea');
+        if (ta && !ta.readOnly) drafts[r.dataset.id] = ta.value;
+      });
+      return drafts;
+    }
+
+    function renderDayNoteRows(drafts) {
+      drafts = drafts || {};
+      const [y, m, d] = dayNoteDate.split('-').map(Number);
+      const wk = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
+      document.getElementById('dayNoteTitle').textContent = `${y}년 ${m}월 ${d}일 (${wk}) 특이사항`;
+      const list = dayNoteList(dayNoteDate);
+      const me = currentUser.isLoggedIn ? currentUser.userId : '';
+      const rowHtml = (id, author, text, can, isNew, when) => `
+        <div class="dn-row${can && dayNoteSelectedId === id ? ' sel' : ''}" data-id="${id}">
+          <div class="dn-name"${when ? ` title="${escapeHtml(when)}"` : ''}>${escapeHtml(author)} :</div>
+          <textarea class="text-input dn-text" rows="2" maxlength="500" placeholder="${isNew ? '특이사항 입력' : ''}"${can ? ` onfocus="dayNoteSelect('${id}')"` : ' readonly'}>${escapeHtml(text)}</textarea>
+        </div>`;
+      const rows = list.map(n => {
+        const can = canEditDayNote(n);
+        const when = n.ts ? new Date(Number(n.ts)).toLocaleString('ko-KR') + ' 작성' : '';
+        return rowHtml(n.id, n.author || '', drafts[n.id] !== undefined ? drafts[n.id] : n.text, can, false, when);
+      });
+      if (me && !list.some(n => n.author === me)) {
+        rows.push(rowHtml('new', me, drafts['new'] || '', true, true, ''));
+      }
+      if (!rows.length) rows.push('<div style="color:var(--text-secondary); font-size:0.88rem;">등록된 특이사항이 없습니다. 입력하려면 먼저 로그인해주세요.</div>');
+      document.getElementById('dayNoteList').innerHTML = rows.join('');
+      document.getElementById('dayNoteHint').innerHTML = isDayNoteAdmin()
+        ? '작성한 순서대로 위에서부터 표시됩니다. 관리자는 모든 특이사항을 수정·삭제할 수 있습니다.<br/>삭제할 칸을 눌러 선택한 뒤 [삭제]를 누르세요. 수정·입력 후에는 [저장]을 눌러야 반영됩니다.'
+        : '작성한 순서대로 위에서부터 표시됩니다. 본인이 쓴 특이사항만 수정·삭제할 수 있습니다.<br/>수정·입력 후에는 [저장]을 눌러야 반영됩니다. [삭제]는 내 특이사항을 지웁니다.';
+    }
+
+    function saveDayNotes() {
+      if (!requireEditorAuth()) return;
+      const dateStr = dayNoteDate;
+      if (!dateStr) return;
+      if (!appData.dayNotes) appData.dayNotes = {};
+      const box = appData.dayNotes[dateStr] || (appData.dayNotes[dateStr] = {});
+      let changed = 0;
+      document.querySelectorAll('#dayNoteList .dn-row').forEach(row => {
+        const id = row.dataset.id;
+        const ta = row.querySelector('textarea');
+        if (!ta || ta.readOnly) return;
+        const text = ta.value.trim();
+        if (id === 'new') {
+          if (!text) return;
+          box[newDayNoteId()] = { author: currentUser.userId, text, ts: Date.now() };
+          changed++;
+          return;
+        }
+        const note = box[id];
+        if (!note || !canEditDayNote(note)) return;
+        if (!text) { delete box[id]; changed++; return; }
+        if (text !== note.text) { box[id] = Object.assign({}, note, { text }); changed++; }
+      });
+      if (!Object.keys(box).length) delete appData.dayNotes[dateStr];
+      if (changed) saveAppData(null);
+      closeModal('dayNoteModal');
+      renderAll();
+    }
+
+    function deleteDayNote() {
+      if (!requireEditorAuth()) return;
+      const box = (appData.dayNotes && appData.dayNotes[dayNoteDate]) || {};
+      const id = dayNoteSelectedId;
+      if (!id || !box[id]) {
+        const drafts = collectDayNoteDrafts();
+        if (id === 'new') { drafts['new'] = ''; renderDayNoteRows(drafts); return; }
+        alert(isDayNoteAdmin() ? '삭제할 특이사항 칸을 먼저 눌러 선택해주세요.' : '삭제할 내 특이사항이 없습니다.');
+        return;
+      }
+      const note = Object.assign({ id }, box[id]);
+      if (!canEditDayNote(note)) {
+        alert('본인이 쓴 특이사항만 삭제할 수 있습니다.\n(김일태·김강산은 모두 삭제할 수 있습니다.)');
+        return;
+      }
+      if (!confirm(`${note.author} 님의 특이사항을 삭제하시겠습니까?`)) return;
+      const drafts = collectDayNoteDrafts();
+      delete drafts[id];
+      delete box[id];
+      if (!Object.keys(box).length) delete appData.dayNotes[dayNoteDate];
+      saveAppData(null);
+      dayNoteSelectedId = null;
+      renderDayNoteRows(drafts);
+      renderAll();
+    }
+
     function renderAllCore() {
       ensureMemberParts();
       renderMonthNotes();
@@ -3185,7 +3419,7 @@
       updateTemplateTabVisibility();
       renderControls();
       renderQuickStampBar();
-      renderCalendar();
+      renderCalendarForView();
       renderStatsTable();
       renderMonthSummary();
       renderAnnualInfo();
@@ -3222,9 +3456,22 @@
     function renderHeaderAuth() {
       const mgr = isSuperEditor();
       document.querySelectorAll('.mgr-only').forEach(el => { el.style.display = mgr ? '' : 'none'; });
-      if (!mgr) draftView = false;
+      const loggedIn = !!(currentUser.isLoggedIn && currentUser.userId);
+      if (!loggedIn) draftView = false;
       const db = document.getElementById('draftBtn');
-      if (db) { db.style.display = mgr ? '' : 'none'; db.classList.toggle('btn-primary', draftView); }
+      if (db) { db.style.display = loggedIn ? '' : 'none'; db.classList.toggle('btn-primary', draftView); }
+      const dib = document.getElementById('draftInfoBar');
+      if (dib) {
+        dib.style.display = draftView ? '' : 'none';
+        if (draftView) {
+          const c = draftCounts;
+          const isMem = appData.members.some(m => m.name === currentUser.userId);
+          const mine = !isMem ? '' : ((c.del + c.add + c.chg) === 0
+            ? ' 내가 바꾼 칸은 없습니다.'
+            : ` 내가 바꾼 칸: <span class="draft-tag draft-tag-del">삭제</span> ${c.del}건 <span class="draft-tag draft-tag-add">입력</span> ${c.add}건 <span class="draft-tag draft-tag-chg">변경</span> ${c.chg}건`);
+          dib.innerHTML = `📝 <strong>이번달 초안(최초 근무표)</strong>을 보는 중입니다.${mine}<br/><span style="font-size:0.76rem;">다시 [이번달 초안] 버튼을 누르면 현재 근무표로 돌아갑니다. 초안을 보는 동안에는 근무를 변경할 수 없습니다.</span>`;
+        }
+      }
       const da = document.getElementById('draftActionSelect');
       if (da) { da.style.display = (mgr && draftView) ? '' : 'none'; if (!draftView) da.value = ''; }
       const ab = document.getElementById('auditBtn');
@@ -3270,7 +3517,7 @@
       getSortedShifts().forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.id;
-        opt.textContent = `${s.order}. ${s.ext ? String(s.officialName).replace(/\s*\(.*?\)\s*$/, '').trim() + '(연장)' : s.officialName}`;
+        opt.textContent = `${shiftNoLabel(s)}. ${s.ext ? String(s.officialName).replace(/\s*\(.*?\)\s*$/, '').trim() + '(연장)' : s.officialName}`;
         shiftFilter.appendChild(opt);
       });
       if ([...shiftFilter.options].some(o => o.value === prevShiftVal)) {
@@ -3303,7 +3550,7 @@
       const chipsShifts = [];
       allSorted.forEach(s => {
         const isLeaveOrAnnual = s.category === 'leave' || s.id === 'S17' || s.id === 'S18' || (s.displayTime && (s.displayTime.includes('대휴') || s.displayTime.includes('연차')));
-        if (s.hidden) return;
+        if (s.hidden || s.unused) return;
         if (s.frequent || isLeaveOrAnnual) {
           if (!chipsShifts.some(c => c.id === s.id)) chipsShifts.push(s);
         }
@@ -3720,6 +3967,15 @@
         labelSpan.innerHTML = displayText ? `${ball}<span class="my-name">${escapeHtml(member.name)}</span>${extTag} <span style="white-space:nowrap;">(${escapeHtml(displayText)})</span>` : `${ball}<span class="my-name">${escapeHtml(member.name)}</span>${extTag}`;
       }
       badge.appendChild(labelSpan);
+      const dMark = draftView && draftMarks[dateStr] && draftMarks[dateStr][member.id];
+      if (dMark) {
+        badge.classList.add('draft-' + (dMark.cls === 'add' ? 'add' : dMark.cls === 'del' ? 'del' : 'chg'));
+        const tag = document.createElement('span');
+        tag.className = 'draft-tag draft-tag-' + dMark.cls;
+        tag.textContent = dMark.label;
+        badge.appendChild(tag);
+        badge.title += '\n' + dMark.title;
+      }
 
       // 개별 삭제 버튼
       const delBtn = document.createElement('button');
@@ -4004,7 +4260,7 @@
             topCell.className = cls;
             topCell.innerHTML = `
               <div class="day-header">
-                <span class="day-number">${dObj.dayNum}</span>${dObj.isHoliday ? `<span class="holiday-badge" title="${escapeHtml(dObj.holidayName || '공휴일')}">공휴일</span>` : ''}
+                <span class="day-left"><span class="day-number">${dObj.dayNum}</span>${dayNoteList(dObj.dateStr).length ? `<button type="button" class="daynote-btn" title="해당일자 특이사항 보기" onclick="event.stopPropagation(); openDayNoteModal('${dObj.dateStr}', false)">특이사항</button>` : ''}</span>${dObj.isHoliday ? `<span class="holiday-badge" title="${escapeHtml(dObj.holidayName || '공휴일')}">공휴일</span>` : ''}
               </div>
               <div class="day-part-headers">
                 <div class="part-col-title soccer">⚽ 축구/배구<span class="tm-suffix">팀</span></div>
@@ -4060,7 +4316,7 @@
     }
 
     function handleDayCellClick(dateStr, day) {
-      if (draftView) { alert('초안을 보는 중에는 근무를 변경할 수 없습니다.\n[원복] 또는 [유지]를 먼저 선택해주세요.'); return; }
+      if (draftView) { alert(isSuperEditor() ? '초안을 보는 중에는 근무를 변경할 수 없습니다.\n[원복] 또는 [유지]를 먼저 선택해주세요.' : '초안을 보는 중에는 근무를 변경할 수 없습니다.\n[이번달 초안] 버튼을 다시 눌러 현재 근무표로 돌아가주세요.'); return; }
       const stampMemberId = document.getElementById('stampMemberSelect').value;
       if (stampOpen && quickStampShiftId && stampMemberId) {
         if (!requireMemberEditAuth(stampMemberId)) return;
@@ -4269,6 +4525,7 @@
     }
 
     function onFilterChange() {
+      if (draftView) { renderAll(); return; }
       renderCalendar();
       renderStatsTable();
     }
@@ -4301,7 +4558,7 @@
 
         const lu = getLeaveUse(dateStr, mem.id);
         // 근무 선택 목록에서 연차/대휴는 뺌 (오른쪽 콤보박스에서 선택)
-        const workShifts = sortedShifts.filter(sh => !isLeaveTypeId(sh.id) && (!sh.hidden || sh.id === currentShiftId));
+        const workShifts = sortedShifts.filter(sh => !isLeaveTypeId(sh.id) && ((!sh.hidden && !sh.unused) || sh.id === currentShiftId));
         const freqW = workShifts.filter(sh => sh.frequent);
         const otherW = workShifts.filter(sh => !sh.frequent);
         const optHtml = sh => {
@@ -4392,16 +4649,6 @@
           delete work.dataset.prev;
         }
       }
-    }
-
-    function fillUnassignedInModal(shiftId) {
-      const selects = document.querySelectorAll('#dayAssignGrid .assign-member-row:not([data-locked]) .assign-select');
-      selects.forEach(sel => {
-        if (!sel.value) {
-          sel.value = shiftId;
-          sel.parentElement.classList.add('has-shift');
-        }
-      });
     }
 
     function clearDayInModal() {
@@ -4944,8 +5191,8 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td style="text-align:center;">
-            <span class="stamp-chip ${s.colorClass}" style="cursor:default; min-width:32px; justify-content:center; font-weight:800;">
-              ${s.order}
+            <span class="stamp-chip ${s.colorClass}" style="cursor:default; min-width:48px; justify-content:center; font-weight:800;">
+              ${shiftNoLabel(s)}
             </span>
           </td>
           <td style="font-weight:700;">${escapeHtml(s.officialName)}</td>
@@ -6290,7 +6537,7 @@
         else if (p.startsWith('monthDrafts/') && M[p] && typeof M[p] === 'object' && M[p].schedules) { const c = cloneJ(M[p]); retireScheduleCells(c.schedules); M[p] = c; }
       });
     }
-    const DEEP_DEPTH = { schedules: 2, leaveUse: 2, monthDrafts: 1, entryOrder: 2 };
+    const DEEP_DEPTH = { schedules: 2, leaveUse: 2, monthDrafts: 1, entryOrder: 2, dayNotes: 2 };
     const KEYED_ARRAYS = { members: o => o.id, shifts: o => o.id, holidays: o => o.date };
     let cloudBase = null;
     try { cloudBase = JSON.parse(localStorage.getItem('SHIFT_CLOUD_BASE') || 'null'); } catch (e) { cloudBase = null; }
@@ -6366,6 +6613,7 @@
       if (!appData.leaveUse || typeof appData.leaveUse !== 'object') appData.leaveUse = {};
       if (!appData.monthDrafts || typeof appData.monthDrafts !== 'object') appData.monthDrafts = {};
       if (!appData.entryOrder || typeof appData.entryOrder !== 'object') appData.entryOrder = {};
+      if (!appData.dayNotes || typeof appData.dayNotes !== 'object') appData.dayNotes = {};
       if (!Array.isArray(appData.members)) appData.members = JSON.parse(JSON.stringify(DEFAULT_MEMBERS));
     }
 
@@ -6510,6 +6758,9 @@
     function getSortedShifts() {
       return [...appData.shifts].sort((a, b) => a.order - b.order);
     }
+
+    // 근무유형 번호 표기 (미사용 유형은 번호 대신 '미사용')
+    function shiftNoLabel(s) { return s.unused ? '미사용' : s.order; }
 
     function getShiftMap() {
       const map = {};
