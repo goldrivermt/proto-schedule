@@ -1377,7 +1377,7 @@
         </select>
         <button id="stampToggleBtn" class="btn btn-sm stamp-toggle-btn" onclick="toggleStampBar()" style="margin-left:6px;" title="눌러서 근무 변경 도구 열기/닫기">⚡ 근무 변경 :</button>
         <button id="auditBtn" class="btn btn-sm" onclick="openAuditModal()" style="display:none;">📝 변경이력</button>
-        <button id="draftBtn" class="btn btn-sm" onclick="toggleDraftView()" style="display:none;" title="이번 달 최초 근무표를 보여줍니다. 내가 바꾼 칸은 삭제·입력·변경으로 표시됩니다. 다시 누르면 현재 근무표로 돌아갑니다.">📝 이번달 초안</button>
+        <button id="draftBtn" class="btn btn-sm" onclick="toggleDraftView()" style="display:none;" title="관리자가 저장한 최초 근무표(초안)를 보여줍니다. 초안과 다른 내 근무는 입력·삭제로 표시됩니다. 다시 누르면 현재 근무표로 돌아갑니다.">📝 이번달 초안</button>
         <select id="draftActionSelect" class="select-input" style="display:none;" onchange="onDraftAction(this)">
           <option value="">원복 / 유지 / 삭제 선택</option>
           <option value="restore">원복 (초안으로 되돌리기)</option>
@@ -1601,6 +1601,59 @@
       <div class="modal-footer">
         <button class="btn" id="auditClearBtn" onclick="clearAuditLogs()">비우기 (관리자)</button>
         <button class="btn" onclick="closeModal('auditModal')">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ratioModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:400px;">
+      <div class="modal-header">
+        <div class="modal-title">✏️ 템플릿 기준 비율 편집</div>
+        <button class="modal-close" onclick="closeModal('ratioModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+          <tr><th style="text-align:left; padding:6px 4px;">팀</th><th>오전 (%)</th><th>오후 (%)</th></tr>
+          <tr><td style="padding:6px 4px; font-weight:600;">축구/배구</td>
+            <td style="text-align:center;"><input id="ratioSVam" type="number" min="0" max="100" class="select-input" style="width:70px; text-align:center;" oninput="updateRatioSum()"></td>
+            <td style="text-align:center;"><input id="ratioSVpm" type="number" min="0" max="100" class="select-input" style="width:70px; text-align:center;" oninput="updateRatioSum()"></td></tr>
+          <tr><td style="padding:6px 4px; font-weight:600;">야구/농구</td>
+            <td style="text-align:center;"><input id="ratioBBam" type="number" min="0" max="100" class="select-input" style="width:70px; text-align:center;" oninput="updateRatioSum()"></td>
+            <td style="text-align:center;"><input id="ratioBBpm" type="number" min="0" max="100" class="select-input" style="width:70px; text-align:center;" oninput="updateRatioSum()"></td></tr>
+        </table>
+        <div id="ratioSumMsg" style="margin-top:10px; font-size:0.78rem;"></div>
+        <div style="margin-top:6px; font-size:0.74rem; color:var(--text-muted);">저장하면 모든 팀원 화면의 “※ 템플릿 기준” 문구가 함께 바뀝니다.</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('ratioModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveRatio()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="auditClearModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <div class="modal-title"><span id="acTitle">🗑 변경 이력 비우기</span></div>
+        <button class="modal-close" onclick="closeModal('auditClearModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px;">선택한 <b>사용자</b>가 선택한 <b>일자</b>에 남긴 이력만 삭제됩니다. (일자 = 이력이 기록된 날짜, 일시 열 기준)</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin:6px 0 4px;">
+          <strong style="font-size:0.84rem;">① 사용자</strong>
+          <label style="font-size:0.78rem;"><input type="checkbox" id="acUserAll" onchange="acToggleAll('user', this.checked)"> 전체 선택</label>
+        </div>
+        <div id="acUsers" style="display:flex; flex-wrap:wrap; gap:6px 14px; font-size:0.82rem;"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin:12px 0 4px;">
+          <strong style="font-size:0.84rem;">② 일자</strong>
+          <label style="font-size:0.78rem;"><input type="checkbox" id="acDayAll" onchange="acToggleAll('day', this.checked)"> 전체 선택</label>
+        </div>
+        <div id="acDays" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; font-size:0.78rem;"></div>
+        <div id="acSummary" style="margin-top:12px; padding:8px 10px; border-radius:6px; background:rgba(0,0,0,0.05); font-size:0.82rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('auditClearModal')">취소</button>
+        <button class="btn btn-primary" id="acDeleteBtn" onclick="acDelete()">선택한 이력 삭제</button>
       </div>
     </div>
   </div>
@@ -1920,6 +1973,26 @@
   </div>
 
   <!-- 공휴일 관리 Modal -->
+  <div id="draftSaveModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <div class="modal-title">📝 초안(최초 근무표)으로 저장할까요?</div>
+        <button class="modal-close" title="업로드 취소" onclick="draftSaveCb=null; closeModal('draftSaveModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="gap:10px; font-size:0.88rem; line-height:1.7;">
+        <div>이번에 올리는 근무표를 <strong>초안</strong>으로 저장하시겠습니까?</div>
+        <div id="draftSaveList" style="padding:8px 10px; background:var(--bg-neutral, #f1f5f9); border-radius:6px;"></div>
+        <div><strong>예</strong> : 위 달의 초안을 이번 근무표로 <strong>덮어씁니다.</strong> 팀원이 [이번달 초안]을 누르면 이 근무표와 비교해 본인 근무가 '입력 / 삭제'로 표시됩니다.</div>
+        <div><strong>아니오</strong> : 근무표만 반영하고 기존 초안은 <strong>그대로 둡니다.</strong> (초안이 없던 달은 초안 없이 반영됩니다.)</div>
+        <div style="font-size:0.76rem; color:var(--text-secondary);">오른쪽 위 ✕를 누르면 업로드 자체를 취소합니다. (근무표는 바뀌지 않습니다.)</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="answerDraftSave(false)">아니오</button>
+        <button class="btn btn-primary" onclick="answerDraftSave(true)">예</button>
+      </div>
+    </div>
+  </div>
+
   <div id="holidayModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:640px; margin-top:12px; align-self:flex-start;">
       <div class="modal-header">
@@ -2851,6 +2924,50 @@
         </table>`;
     }
 
+    // 템플릿 기준 오전/오후 비율 (관리자가 편집, 모든 팀원에게 동기화)
+    function getTemplateRatio() {
+      const d = { SV: { am: 50, pm: 50 }, BB: { am: 57, pm: 43 } };
+      const t = appData.templateRatio;
+      ['SV', 'BB'].forEach(k => {
+        if (t && t[k] && isFinite(+t[k].am) && isFinite(+t[k].pm)) d[k] = { am: +t[k].am, pm: +t[k].pm };
+      });
+      return d;
+    }
+    function openRatioModal() {
+      if (!requireEditorAuth()) return;
+      if (!isSuperEditor()) { alert('템플릿 기준 비율은 관리자(김일태·김강산)만 편집할 수 있습니다.'); return; }
+      const t = getTemplateRatio();
+      document.getElementById('ratioSVam').value = t.SV.am; document.getElementById('ratioSVpm').value = t.SV.pm;
+      document.getElementById('ratioBBam').value = t.BB.am; document.getElementById('ratioBBpm').value = t.BB.pm;
+      updateRatioSum();
+      openModal('ratioModal');
+    }
+    function updateRatioSum() {
+      const v = id => Number(document.getElementById(id).value);
+      const a = v('ratioSVam') + v('ratioSVpm'), b = v('ratioBBam') + v('ratioBBpm');
+      const el = document.getElementById('ratioSumMsg');
+      const bad = [];
+      if (a !== 100) bad.push(`축구/배구 합계 ${a}%`);
+      if (b !== 100) bad.push(`야구/농구 합계 ${b}%`);
+      el.textContent = bad.length ? `⚠ ${bad.join(', ')} (100%가 아닙니다)` : '✔ 두 팀 모두 합계 100%';
+      el.style.color = bad.length ? '#c0392b' : 'var(--text-muted)';
+    }
+    function saveRatio() {
+      if (!requireEditorAuth()) return;
+      if (!isSuperEditor()) { alert('템플릿 기준 비율은 관리자(김일태·김강산)만 편집할 수 있습니다.'); return; }
+      const ids = ['ratioSVam', 'ratioSVpm', 'ratioBBam', 'ratioBBpm'];
+      const vals = ids.map(id => document.getElementById(id).value.trim());
+      if (vals.some(x => x === '' || !isFinite(+x) || +x < 0 || +x > 100)) { alert('비율은 0~100 사이 숫자로 입력해주세요.'); return; }
+      const n = vals.map(Number);
+      if (n[0] + n[1] !== 100 || n[2] + n[3] !== 100) {
+        if (!confirm('오전+오후 합계가 100%가 아닙니다.\n그대로 저장할까요?')) return;
+      }
+      appData.templateRatio = { SV: { am: n[0], pm: n[1] }, BB: { am: n[2], pm: n[3] } };
+      saveAppData(null);
+      closeModal('ratioModal');
+      renderAll();
+    }
+
     // 연간: 개인별 업무 시간 환산표 + 평일 주야간 근무 현황
     function renderAnnualInfo() {
       const hoursWrap = document.getElementById('annualHoursWrap');
@@ -2970,6 +3087,7 @@
         }
       }
       const pct = (a, b) => (a + b) === 0 ? '-' : Math.round(a / (a + b) * 100) + '%';
+      const tr = getTemplateRatio();
       document.getElementById('weekdayTitle').textContent = `🌗 평일 주야간 근무 현황 (${String(year).slice(-2)}년 ${label})`;
       const colW = `${(100 / (members.length + 2)).toFixed(3)}%`;
       wdWrap.innerHTML = `
@@ -2986,6 +3104,10 @@
         </table>
         <div style="padding:6px 12px; font-size:0.75rem; color:var(--text-secondary);">
           ※ 오전 = 평일오전 + 휴일오전, 오후 = 평일오후 + 휴일오후, 근무일수 = 오전 + 오후 입니다. 당직·유연·정규 등 다른 근무는 포함되지 않습니다. 비율은 오전÷(오전+오후)입니다.
+        </div>
+        <div style="padding:0 12px 8px; font-size:0.75rem; color:var(--text-secondary);">
+          ※ 템플릿 기준 : 축구/배구 오전 <b>${tr.SV.am}%</b>, 오후 <b>${tr.SV.pm}%</b> / 야구/농구 오전 <b>${tr.BB.am}%</b>, 오후 <b>${tr.BB.pm}%</b>
+          <button class="btn mgr-only" style="font-size:0.72rem; padding:1px 8px; margin-left:6px;${isSuperEditor() ? '' : ' display:none;'}" onclick="openRatioModal()">편집</button>
         </div>`;
     }
 
@@ -3026,6 +3148,81 @@
     }
     function readJsonLS(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? def : v; } catch (e) { return def; } }
     function writeJsonLS(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+    // ----- 순변경 이력: 초안이 있는 달의 '칸 하나' 수정은 초안과 비교해 기록 -----
+    let auditChain = Promise.resolve();
+    const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+    async function waitAuditFlush() { for (let i = 0; i < 100 && auditFlushing; i++) await sleepMs(150); }
+    function cellStateKey(sid, use) { return sid ? sid + '|' + (use && use.type ? use.type + ':' + use.hours : '') : ''; }
+    function draftCell(dateStr, memberId) {
+      const dr = appData.monthDrafts && appData.monthDrafts[dateStr.slice(0, 7)];
+      if (!dr) return null;
+      const sid = dr.schedules && dr.schedules[dateStr] && dr.schedules[dateStr][memberId];
+      const u = dr.leaveUse && dr.leaveUse[dateStr] && dr.leaveUse[dateStr][memberId];
+      const use = u && u.type ? u : null;
+      return { sid: sid || '', use, key: cellStateKey(sid, use), desc: sid ? describeAssign(sid, use) : '' };
+    }
+    // 칸 수정 이력 처리. 초안이 없는 달은 예전처럼 문장을 돌려주고(호출한 쪽에서 저장), 초안이 있는 달은 순변경 방식으로 따로 처리
+    function auditCells(dateStr, cells) {
+      const parts = [], net = [];
+      const [yy, mo, dd] = dateStr.split('-').map(Number);
+      cells.forEach(c => {
+        if (c.oldDesc === c.newDesc) return;
+        const base = draftCell(dateStr, c.member.id);
+        if (!base) {
+          if (!c.oldDesc) parts.push(`${c.member.name} 근무(${c.newDesc}) 입력`);
+          else if (!c.newDesc) parts.push(`${c.member.name} 근무(${c.oldDesc}) 삭제`);
+          else parts.push(`${c.member.name} 근무(${c.oldDesc} → ${c.newDesc}) 변경`);
+        } else {
+          const fs = appData.schedules[dateStr] && appData.schedules[dateStr][c.member.id];
+          net.push({ cell: dateStr + '|' + c.member.id, name: c.member.name, base, fsid: fs || '', fuse: getLeaveUse(dateStr, c.member.id) });
+        }
+      });
+      if (net.length) {
+        const user = currentUser.userId || '익명';
+        auditChain = auditChain.then(() => auditNetApply(dateStr, +mo, +dd, user, net)).catch(err => console.warn('이력 정리 실패:', err));
+      }
+      return { text: parts.length ? `${mo}/${dd} ${parts.join(', ')}` : null };
+    }
+    async function auditNetApply(dateStr, mo, dd, user, net) {
+      await waitAuditFlush();
+      const cells = new Set(net.map(n => n.cell));
+      // 1) 대기 중인 같은 칸 이력 제거
+      writeJsonLS(AUDIT_QUEUE_KEY, readJsonLS(AUDIT_QUEUE_KEY, []).filter(e => !(e && e.c && cells.has(e.c))));
+      // 2) 이미 저장된 같은 칸 이력 제거 (기록 시점이 이전 달일 수 있어 칸의 달 -2개월 ~ 현재까지 확인)
+      const nowD = new Date(), cd = new Date(+dateStr.slice(0, 4), +dateStr.slice(5, 7) - 1, 1);
+      const startD = cd.getTime() < nowD.getTime() ? cd : nowD;
+      let months = [];
+      for (let i = -2; ; i++) {
+        const probe = new Date(startD.getFullYear(), startD.getMonth() + i, 1);
+        if (probe.getTime() > nowD.getTime()) break;
+        months.push(auditYM(probe.getTime()));
+      }
+      months = months.slice(-8);
+      if (firebaseDbUrl) {
+        for (const ym of months) {
+          try {
+            const r = await fetch(`${firebaseDbUrl}/shiftSchedulerLogs/${ym}.json`, { cache: 'no-store' });
+            if (!r.ok) continue;
+            const raw = (await r.json()) || {};
+            const patch = {};
+            Object.keys(raw).forEach(k => { if (raw[k] && raw[k].c && cells.has(raw[k].c)) patch[k] = null; });
+            if (Object.keys(patch).length) await fetch(`${firebaseDbUrl}/shiftSchedulerLogs/${ym}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+          } catch (err) { console.warn('이력 정리 실패:', err); }
+        }
+      } else {
+        const L = readJsonLS(AUDIT_LOCAL_KEY, {});
+        months.forEach(ym => { if (L[ym]) L[ym] = L[ym].filter(e => !(e && e.c && cells.has(e.c))); });
+        writeJsonLS(AUDIT_LOCAL_KEY, L);
+      }
+      // 3) 지금 상태가 초안과 다를 때만 [초안 값 삭제] + [현재 값 입력] 기록
+      net.forEach(n => {
+        const curKey = cellStateKey(n.fsid, n.fuse);
+        if (curKey === n.base.key) return;   // 초안과 같으면 이력 없음
+        const t = Date.now();
+        if (n.base.desc) queueAuditLog({ t, u: user, a: `${mo}/${dd} ${n.name} 근무(${n.base.desc}) 삭제`, c: n.cell });
+        if (n.fsid) queueAuditLog({ t, u: user, a: `${mo}/${dd} ${n.name} 근무(${describeAssign(n.fsid, n.fuse)}) 입력`, c: n.cell });
+      });
+    }
     function queueAuditLog(entry) {
       const q = readJsonLS(AUDIT_QUEUE_KEY, []);
       q.push(entry);
@@ -3124,11 +3321,13 @@
     // ===== 초안 화면: 로그인한 본인이 바꾼 칸만 표시 (삭제 / 입력 / 변경) =====
     let draftMarks = {};      // { 날짜: { 팀원id: { label, cls, title } } }
     let draftInject = null;   // 초안에는 없지만 내가 새로 입력한 근무 (달력에만 보여줌)
-    let draftCounts = { del: 0, add: 0, chg: 0 };
+    let draftCounts = { del: 0, add: 0 };
     function computeDraftMarks(k, dr) {
-      const marks = {}, inj = { schedules: {}, leaveUse: {} }, cnt = { del: 0, add: 0, chg: 0 };
+      const marks = {}, inj = { schedules: {}, leaveUse: {}, members: [] }, cnt = { del: 0, add: 0 };
       const me = currentUser.isLoggedIn && currentUser.userId ? appData.members.find(m => m.name === currentUser.userId) : null;
       if (me) {
+        const inKey = me.id + '@in';   // 초안에 없던 '입력' 근무를 달력에 따로 그리기 위한 임시 이름표
+        inj.members = [Object.assign({}, me, { id: inKey })];
         const dates = new Set([...Object.keys(dr.schedules || {}), ...Object.keys(appData.schedules || {})]);
         dates.forEach(d => {
           if (!d.startsWith(k + '-')) return;
@@ -3137,33 +3336,30 @@
           const dl = (dr.leaveUse && dr.leaveUse[d] && dr.leaveUse[d][me.id]) || null;
           const cl = (appData.leaveUse && appData.leaveUse[d] && appData.leaveUse[d][me.id]) || null;
           if (ds === cs && JSON.stringify(dl) === JSON.stringify(cl)) return;
-          let m = null;
-          if (!ds && cs) {
-            m = { label: '입력', cls: 'add', title: `내가 입력함: ${describeAssign(cs, cl)}` };
-            if (!inj.schedules[d]) inj.schedules[d] = {};
-            inj.schedules[d][me.id] = cs;
-            if (cl) { if (!inj.leaveUse[d]) inj.leaveUse[d] = {}; inj.leaveUse[d][me.id] = cl; }
-            cnt.add++;
-          } else if (ds && !cs) {
-            m = { label: '삭제', cls: 'del', title: `내가 삭제함 (초안: ${describeAssign(ds, dl)})` };
+          if (!marks[d]) marks[d] = {};
+          if (ds) {   // 초안에는 있었는데 지금은 다르거나 없음 -> 초안 근무를 '삭제'로 표시
+            marks[d][me.id] = { label: '삭제', cls: 'del', title: `초안 근무가 지금은 없음 (초안: ${describeAssign(ds, dl)})` };
             cnt.del++;
-          } else if (ds && cs) {
-            m = { label: '변경', cls: 'chg', title: `내가 변경함: ${describeAssign(ds, dl)} → ${describeAssign(cs, cl)}` };
-            cnt.chg++;
           }
-          if (m) { if (!marks[d]) marks[d] = {}; marks[d][me.id] = m; }
+          if (cs) {   // 지금 근무가 초안과 다름 -> 지금 근무를 '입력'으로 표시
+            marks[d][inKey] = { label: '입력', cls: 'add', title: `초안과 다르게 입력된 근무: ${describeAssign(cs, cl)}` };
+            if (!inj.schedules[d]) inj.schedules[d] = {};
+            inj.schedules[d][inKey] = cs;
+            if (cl) { if (!inj.leaveUse[d]) inj.leaveUse[d] = {}; inj.leaveUse[d][inKey] = cl; }
+            cnt.add++;
+          }
         });
       }
       return { marks, inj, cnt };
     }
     function renderCalendarForView() {
       if (!draftView || !draftInject) return renderCalendar();
-      const rs = appData.schedules, rl = appData.leaveUse;
+      const rs = appData.schedules, rl = appData.leaveUse, rm = appData.members;
       const s3 = Object.assign({}, rs), l3 = Object.assign({}, rl || {});
       Object.keys(draftInject.schedules).forEach(d => { s3[d] = Object.assign({}, s3[d] || {}, draftInject.schedules[d]); });
       Object.keys(draftInject.leaveUse).forEach(d => { l3[d] = Object.assign({}, l3[d] || {}, draftInject.leaveUse[d]); });
-      appData.schedules = s3; appData.leaveUse = l3;
-      try { renderCalendar(); } finally { appData.schedules = rs; appData.leaveUse = rl; }
+      appData.schedules = s3; appData.leaveUse = l3; appData.members = rm.concat(draftInject.members || []);
+      try { renderCalendar(); } finally { appData.schedules = rs; appData.leaveUse = rl; appData.members = rm; }
     }
 
     function renderAll() {
@@ -3188,20 +3384,40 @@
     let draftView = false;
     function monthDraftKey(y, m) { return `${y}-${String(m).padStart(2, '0')}`; }
 
+    // 초안은 자동으로 만들지 않습니다. 엑셀 업로드 때 '초안으로 저장 → 예'를 선택했을 때만 저장됩니다.
     function ensureMonthDrafts() {
+      if (!appData.monthDrafts || typeof appData.monthDrafts !== 'object') appData.monthDrafts = {};
+    }
+
+    // 지정한 달들의 현재 근무표를 초안(최초 근무표)으로 저장(덮어쓰기)
+    function saveMonthDrafts(keys) {
       if (!appData.monthDrafts) appData.monthDrafts = {};
-      const months = {};
-      Object.keys(appData.schedules || {}).forEach(d => {
-        const day = appData.schedules[d];
-        if (day && Object.keys(day).length) months[d.slice(0, 7)] = true;
-      });
-      Object.keys(months).forEach(k => {
-        if (appData.monthDrafts[k]) return;
+      keys.forEach(k => {
         const snap = { schedules: {}, leaveUse: {} };
-        Object.keys(appData.schedules).forEach(d => { if (d.startsWith(k + '-')) snap.schedules[d] = JSON.parse(JSON.stringify(appData.schedules[d])); });
+        Object.keys(appData.schedules || {}).forEach(d => {
+          if (d.startsWith(k + '-') && Object.keys(appData.schedules[d] || {}).length) snap.schedules[d] = JSON.parse(JSON.stringify(appData.schedules[d]));
+        });
         Object.keys(appData.leaveUse || {}).forEach(d => { if (d.startsWith(k + '-')) snap.leaveUse[d] = JSON.parse(JSON.stringify(appData.leaveUse[d])); });
         appData.monthDrafts[k] = snap;
       });
+    }
+
+    // 엑셀 업로드 직전: 이 근무표를 초안으로 저장할지 예/아니오로 묻기
+    let draftSaveCb = null;
+    function askDraftSaveChoice(picks, cb) {
+      const rows = picks.map(p => {
+        const has = appData.monthDrafts && appData.monthDrafts[monthDraftKey(p.year, p.month)];
+        return `· ${p.year}년 ${p.month}월 — ${has ? '저장된 초안이 이미 있음' : '저장된 초안 없음'}`;
+      });
+      document.getElementById('draftSaveList').innerHTML = rows.map(escapeHtml).join('<br/>');
+      draftSaveCb = cb;
+      openModal('draftSaveModal');
+    }
+    function answerDraftSave(yes) {
+      const cb = draftSaveCb;
+      draftSaveCb = null;
+      closeModal('draftSaveModal');
+      if (cb) cb(yes);
     }
 
     function toggleDraftView() {
@@ -3209,7 +3425,7 @@
       if (draftView) { draftView = false; renderAll(); return; }   // 한 번 더 누르면 현재 근무표로 돌아감
       const k = monthDraftKey(currentYear, currentMonth);
       if (!appData.monthDrafts || !appData.monthDrafts[k]) {
-        alert('이번 달에는 아직 저장된 초안이 없습니다. (근무가 처음 입력되면 그 내용이 초안으로 저장됩니다.)');
+        alert('이번 달에는 저장된 초안이 없습니다.\n(관리자가 엑셀로 근무표를 올릴 때 \'초안으로 저장\'을 [예]로 선택하면 저장됩니다.)');
         return;
       }
       draftView = true;
@@ -3466,9 +3682,9 @@
         if (draftView) {
           const c = draftCounts;
           const isMem = appData.members.some(m => m.name === currentUser.userId);
-          const mine = !isMem ? '' : ((c.del + c.add + c.chg) === 0
-            ? ' 내가 바꾼 칸은 없습니다.'
-            : ` 내가 바꾼 칸: <span class="draft-tag draft-tag-del">삭제</span> ${c.del}건 <span class="draft-tag draft-tag-add">입력</span> ${c.add}건 <span class="draft-tag draft-tag-chg">변경</span> ${c.chg}건`);
+          const mine = !isMem ? '' : ((c.del + c.add) === 0
+            ? ' 초안과 다른 내 근무는 없습니다.'
+            : ` 초안과 다른 내 근무: <span class="draft-tag draft-tag-del">삭제</span> ${c.del}건 <span class="draft-tag draft-tag-add">입력</span> ${c.add}건`);
           dib.innerHTML = `📝 <strong>이번달 초안(최초 근무표)</strong>을 보는 중입니다.${mine}<br/><span style="font-size:0.76rem;">다시 [이번달 초안] 버튼을 누르면 현재 근무표로 돌아갑니다. 초안을 보는 동안에는 근무를 변경할 수 없습니다.</span>`;
         }
       }
@@ -3947,7 +4163,7 @@
       if (isMine) badgeClass += ' my-entry';
       if (shift.category === 'duty' || shift.category === 'hol_duty' || shift.id === 'S03' || shift.id === 'S16') badgeClass += ' is-duty';
       if (selectedMemberId !== 'ALL') {
-        if (member.id === selectedMemberId) {
+        if (String(member.id).replace(/@in$/, '') === selectedMemberId) {
           badgeClass += ' highlighted';
         } else {
           badgeClass += ' dimmed';
@@ -3969,7 +4185,7 @@
       badge.appendChild(labelSpan);
       const dMark = draftView && draftMarks[dateStr] && draftMarks[dateStr][member.id];
       if (dMark) {
-        badge.classList.add('draft-' + (dMark.cls === 'add' ? 'add' : dMark.cls === 'del' ? 'del' : 'chg'));
+        badge.classList.add('draft-' + dMark.cls);
         const tag = document.createElement('span');
         tag.className = 'draft-tag draft-tag-' + dMark.cls;
         tag.textContent = dMark.label;
@@ -3990,7 +4206,8 @@
         delete appData.schedules[dateStr][member.id];
         clearEntryOrder(dateStr, member.id);
         clearLeaveUse(dateStr, member.id);
-        saveAppData(`${currentMonth}/${day} ${member.name} 근무(${delDesc}) 삭제`);
+        const _ac = auditCells(dateStr, [{ member, oldDesc: delDesc, newDesc: '' }]);
+        saveAppData(_ac.text);
         renderAll();
       };
       badge.appendChild(delBtn);
@@ -4172,7 +4389,7 @@
 
             // 팀별 현재 인원 (오전 / 정규 / 오후 / 당직)
             const targetSlots = getShiftTargetSlots(shift);
-            if (tc[member.part]) {
+            if (tc[member.part] && !String(memberId).endsWith('@in')) {
               if (shift.category === 'duty' || shift.id === 'S03' || shift.category === 'hol_duty') tc[member.part].duty++;
               else if (targetSlots.includes('morning')) tc[member.part].morning++;
               else if (targetSlots.includes('night')) tc[member.part].night++;
@@ -4335,8 +4552,8 @@
         const shift = getShiftMap()[quickStampShiftId];
         const stampNew = isLeaveTypeId(quickStampShiftId) ? describeAssign(FULL_LEAVE_SHIFT_ID, { type: quickStampShiftId, hours: 8 }) : describeAssign(quickStampShiftId, null);
         const stampName = member ? member.name : '';
-        if (stampOld !== stampNew) {
-          saveAppData(stampOld ? `${currentMonth}/${day} ${stampName} 근무(${stampOld} → ${stampNew}) 변경` : `${currentMonth}/${day} ${stampName} 근무(${stampNew}) 입력`);
+        if (stampOld !== stampNew && member) {
+          saveAppData(auditCells(dateStr, [{ member, oldDesc: stampOld, newDesc: stampNew }]).text);
         } else { saveAppData(null); }
         renderAll();
         return;
@@ -4715,16 +4932,12 @@
       if (!appData.leaveUse) appData.leaveUse = {};
       if (Object.keys(newUse).length) appData.leaveUse[activeModalDateStr] = newUse;
       else delete appData.leaveUse[activeModalDateStr];
-      const auditParts = [];
-      appData.members.forEach(mm => {
-        const o = describeAssign(prevSched[mm.id], prevUse[mm.id]), n = describeAssign(newDaySched[mm.id], newUse[mm.id]);
-        if (o === n) return;
-        if (!o) auditParts.push(`${mm.name} 근무(${n}) 입력`);
-        else if (!n) auditParts.push(`${mm.name} 근무(${o}) 삭제`);
-        else auditParts.push(`${mm.name} 근무(${o} → ${n}) 변경`);
-      });
-      const adm = activeModalDateStr.split('-');
-      saveAppData(auditParts.length ? `${+adm[1]}/${+adm[2]} ${auditParts.join(', ')}` : null);
+      const auditCellList = appData.members.map(mm => ({
+        member: mm,
+        oldDesc: describeAssign(prevSched[mm.id], prevUse[mm.id]),
+        newDesc: describeAssign(newDaySched[mm.id], newUse[mm.id])
+      }));
+      saveAppData(auditCells(activeModalDateStr, auditCellList).text);
       closeModal('dayModal');
       renderAll();
     }
@@ -5422,16 +5635,95 @@
       XLSX.writeFile(wb, `변경이력_${ym}${who === 'ALL' ? '' : '_' + who}.xlsx`);
     }
 
+    // ===== 변경 이력 비우기: 사용자 + 일자를 골라서 해당하는 이력만 삭제 =====
+    let acState = { ym: '', items: [], users: new Set(), days: new Set() };
+    async function loadAuditKeyed(ym) {
+      const out = [];
+      if (firebaseDbUrl) {
+        const r = await fetch(`${firebaseDbUrl}/shiftSchedulerLogs/${ym}.json`, { cache: 'no-store' });
+        if (!r.ok) throw new Error('LOG GET ' + r.status);
+        const raw = (await r.json()) || {};
+        Object.keys(raw).forEach(k => { const e = raw[k]; if (e && e.t && !AUDIT_NOISE.test(String(e.a || ''))) out.push({ e, k }); });
+      } else {
+        (readJsonLS(AUDIT_LOCAL_KEY, {})[ym] || []).forEach(e => { if (e && e.t) out.push({ e, k: null }); });
+      }
+      readJsonLS(AUDIT_QUEUE_KEY, []).forEach(e => { if (e && e.t && auditYM(e.t) === ym) out.push({ e, k: null }); });
+      return out;
+    }
+    function acDayOf(e) { return new Date(e.t).getDate(); }
+    function acMatch(e) { return acState.users.has(e.u || '익명') && acState.days.has(acDayOf(e)); }
     async function clearAuditLogs() {
       if (!requireAdminAuth('변경 이력 비우기')) return;
       const ms = document.getElementById('auditMonthSelect');
       const ym = ms && ms.value ? ms.value : auditYM(Date.now());
-      if (!confirm(`${ym} 월의 변경 이력을 모두 삭제할까요? (되돌릴 수 없습니다. 필요하면 먼저 다운로드하세요.)`)) return;
+      let items;
+      try { items = await loadAuditKeyed(ym); }
+      catch (e) { alert('이력을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.'); return; }
+      if (!items.length) { alert(`${ym} 월에는 삭제할 변경 이력이 없습니다.`); return; }
+      acState = { ym, items, users: new Set(), days: new Set() };
+      document.getElementById('acTitle').textContent = `🗑 변경 이력 비우기 (${ym})`;
+      const uCnt = {}, dCnt = {};
+      items.forEach(it => { const u = it.e.u || '익명'; uCnt[u] = (uCnt[u] || 0) + 1; const d = acDayOf(it.e); dCnt[d] = (dCnt[d] || 0) + 1; });
+      const uBox = document.getElementById('acUsers');
+      uBox.innerHTML = Object.keys(uCnt).sort().map(u => `<label><input type="checkbox" class="ac-user" value="${escapeHtml(u)}" onchange="acChanged()"> ${escapeHtml(u)} <span style="color:var(--text-muted)">(${uCnt[u]}건)</span></label>`).join('');
+      const [yy, mm] = ym.split('-').map(Number);
+      const last = new Date(yy, mm, 0).getDate();
+      let dh = '';
+      for (let d = 1; d <= last; d++) {
+        const c = dCnt[d] || 0;
+        dh += c
+          ? `<label style="border:1px solid var(--border-color, #ccc); border-radius:5px; padding:3px 2px; text-align:center; cursor:pointer;"><input type="checkbox" class="ac-day" value="${d}" onchange="acChanged()"> ${d}일<br><span style="color:var(--text-muted); font-size:0.7rem;">${c}건</span></label>`
+          : `<div style="border:1px dashed #ccc; border-radius:5px; padding:3px 2px; text-align:center; opacity:0.4;">${d}일<br><span style="font-size:0.7rem;">-</span></div>`;
+      }
+      document.getElementById('acDays').innerHTML = dh;
+      document.getElementById('acUserAll').checked = false;
+      document.getElementById('acDayAll').checked = false;
+      acChanged();
+      openModal('auditClearModal');
+    }
+    function acToggleAll(kind, on) {
+      document.querySelectorAll(kind === 'user' ? '.ac-user' : '.ac-day').forEach(cb => { cb.checked = on; });
+      acChanged();
+    }
+    function acChanged() {
+      acState.users = new Set([...document.querySelectorAll('.ac-user:checked')].map(cb => cb.value));
+      acState.days = new Set([...document.querySelectorAll('.ac-day:checked')].map(cb => +cb.value));
+      const total = document.querySelectorAll('.ac-user').length, dtotal = document.querySelectorAll('.ac-day').length;
+      document.getElementById('acUserAll').checked = total > 0 && acState.users.size === total;
+      document.getElementById('acDayAll').checked = dtotal > 0 && acState.days.size === dtotal;
+      const n = acState.items.filter(it => acMatch(it.e)).length;
+      const sum = document.getElementById('acSummary');
+      sum.innerHTML = `선택 조건에 해당하는 이력: <b>${n}건</b> <span style="color:var(--text-muted)">(이 달 전체 ${acState.items.length}건)</span>`;
+      const btn = document.getElementById('acDeleteBtn');
+      btn.disabled = n === 0;
+      btn.style.opacity = n === 0 ? '0.5' : '';
+    }
+    async function acDelete() {
+      if (!requireAdminAuth('변경 이력 비우기')) return;
+      const target = acState.items.filter(it => acMatch(it.e));
+      if (!target.length) return;
+      if (!confirm(`${acState.ym} 이력 ${target.length}건을 삭제할까요?\n(되돌릴 수 없습니다. 필요하면 먼저 다운로드하세요.)`)) return;
+      const ym = acState.ym;
       try {
-        if (firebaseDbUrl) await fetch(`${firebaseDbUrl}/shiftSchedulerLogs/${ym}.json`, { method: 'DELETE' });
-        const L = readJsonLS(AUDIT_LOCAL_KEY, {}); delete L[ym]; writeJsonLS(AUDIT_LOCAL_KEY, L);
-        writeJsonLS(AUDIT_QUEUE_KEY, readJsonLS(AUDIT_QUEUE_KEY, []).filter(e => auditYM(e.t) !== ym));
+        // 이력 저장/정리 작업과 겹치지 않도록 기다린 뒤 삭제
+        await new Promise(res => { auditChain = auditChain.then(async () => {
+          try {
+            await waitAuditFlush();
+            if (firebaseDbUrl) {
+              const patch = {}; target.forEach(it => { if (it.k) patch[it.k] = null; });
+              if (Object.keys(patch).length) {
+                const r = await fetch(`${firebaseDbUrl}/shiftSchedulerLogs/${ym}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+                if (!r.ok) throw new Error('LOG PATCH ' + r.status);
+              }
+            }
+            const L = readJsonLS(AUDIT_LOCAL_KEY, {});
+            if (L[ym]) { L[ym] = L[ym].filter(e => !acMatch(e)); writeJsonLS(AUDIT_LOCAL_KEY, L); }
+            writeJsonLS(AUDIT_QUEUE_KEY, readJsonLS(AUDIT_QUEUE_KEY, []).filter(e => !(auditYM(e.t) === ym && acMatch(e))));
+            res(true);
+          } catch (err) { res(err); }
+        }).catch(() => {}); }).then(r => { if (r !== true) throw r; });
       } catch (e) { alert('삭제하지 못했습니다. 잠시 후 다시 시도해주세요.'); return; }
+      closeModal('auditClearModal');
       renderAuditLogs(true);
     }
 
@@ -6394,6 +6686,10 @@
       const listText = picks.map(p => `· ${p.sh.name} → ${p.year}년 ${p.month}월`).join('\n');
       if (!confirm(`아래 ${picks.length}개 시트를 달력에 반영합니다.\n해당 월의 대상 팀원 기존 근무는 엑셀 내용으로 덮어씁니다.\n\n${listText}\n\n계속할까요?`)) return;
 
+      askDraftSaveChoice(picks, saveDraft => runExcelImport(picks, saveDraft));
+    }
+
+    function runExcelImport(picks, saveDraft) {
       const agg = newImportAgg();
       const results = [];
       picks.forEach(p => {
@@ -6408,7 +6704,8 @@
       const okResults = results.filter(r => !r.error);
       const total = okResults.reduce((a, r) => a + r.weekday + r.holiday + r.dae + r.annual, 0);
       if (okResults.length) {
-        saveAppData(`엑셀 업로드 반영 (${okResults.map(r => `${r.year}년 ${r.month}월`).join(', ')} / ${total}건)`);
+        if (saveDraft) saveMonthDrafts(okResults.map(r => monthDraftKey(r.year, r.month)));
+        saveAppData(`엑셀 업로드 반영 (${okResults.map(r => `${r.year}년 ${r.month}월`).join(', ')} / ${total}건${saveDraft ? ' / 초안으로 저장' : ''})`);
         // 화면의 달이 반영 범위에 없으면 첫 번째 반영 월로 이동
         if (!okResults.some(r => r.year === currentYear && r.month === currentMonth)) {
           currentYear = okResults[0].year;
@@ -6419,6 +6716,7 @@
       renderAll();
 
       const lines = [`✅ 엑셀 반영 완료 — ${okResults.length}개 시트 / 총 ${total}건`];
+      if (okResults.length) lines.push(saveDraft ? `📝 ${okResults.map(r => `${r.year}년 ${r.month}월`).join(', ')} 근무표를 초안으로 저장했습니다.` : '📝 초안은 그대로 두었습니다. (저장하지 않음)');
       results.forEach(r => {
         if (r.error) {
           lines.push(`⚠️ ${r.sheetName} → ${r.year}년 ${r.month}월 : ${r.error}`);
@@ -6537,7 +6835,7 @@
         else if (p.startsWith('monthDrafts/') && M[p] && typeof M[p] === 'object' && M[p].schedules) { const c = cloneJ(M[p]); retireScheduleCells(c.schedules); M[p] = c; }
       });
     }
-    const DEEP_DEPTH = { schedules: 2, leaveUse: 2, monthDrafts: 1, entryOrder: 2, dayNotes: 2 };
+    const DEEP_DEPTH = { schedules: 2, leaveUse: 2, monthDrafts: 1, entryOrder: 2, dayNotes: 2, templateRatio: 1 };
     const KEYED_ARRAYS = { members: o => o.id, shifts: o => o.id, holidays: o => o.date };
     let cloudBase = null;
     try { cloudBase = JSON.parse(localStorage.getItem('SHIFT_CLOUD_BASE') || 'null'); } catch (e) { cloudBase = null; }
